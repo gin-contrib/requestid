@@ -1,7 +1,6 @@
 package requestid
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -24,7 +23,7 @@ func Test_RequestID_CreateNew(t *testing.T) {
 	r.GET("/", emptySuccessResponse)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -37,7 +36,7 @@ func Test_RequestID_PassThru(t *testing.T) {
 	r.GET("/", emptySuccessResponse)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	req.Header.Set(headerXRequestID, testXRequestID)
 	r.ServeHTTP(w, req)
 
@@ -57,7 +56,7 @@ func TestRequestIDWithCustomID(t *testing.T) {
 	r.GET("/", emptySuccessResponse)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	r.ServeHTTP(w, req)
 
 	assert.Equal(t, http.StatusOK, w.Code)
@@ -74,7 +73,7 @@ func TestRequestIDWithCustomHeaderKey(t *testing.T) {
 	r.GET("/", emptySuccessResponse)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	req.Header.Set("customKey", testXRequestID)
 	r.ServeHTTP(w, req)
 
@@ -115,7 +114,7 @@ func TestRequestIDWithCustomHeaderKeysAreIndependent(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
-			req, _ := http.NewRequestWithContext(context.Background(), http.MethodGet, "/", nil)
+			req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			req.Header.Set(tt.headerKey, tt.requestID)
 
 			tt.router.ServeHTTP(w, req)
@@ -163,7 +162,7 @@ func TestRequestIDWithHandler(t *testing.T) {
 	)
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	req.Header.Set("X-Request-ID", testXRequestID)
 	r.ServeHTTP(w, req)
 
@@ -181,7 +180,7 @@ func TestRequestIDIsAttachedToRequestHeaders(t *testing.T) {
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	r.ServeHTTP(w, req)
 }
 
@@ -190,12 +189,12 @@ func TestRequestIDNotNilAfterGinCopy(t *testing.T) {
 	r.Use(New())
 
 	r.GET("/", func(c *gin.Context) {
-		copy := c.Copy()
-		result := Get(copy)
+		cCopy := c.Copy()
+		result := Get(cCopy)
 		assert.NotEmpty(t, result)
 	})
 
 	w := httptest.NewRecorder()
-	req, _ := http.NewRequestWithContext(context.Background(), "GET", "/", nil)
+	req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 	r.ServeHTTP(w, req)
 }
